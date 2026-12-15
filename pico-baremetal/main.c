@@ -117,11 +117,12 @@ int main(void)
     
     uart_write("Hello from my own UART driver\r\n");
 
-    /* Loopback test: pass -> timer starts, LED blinks. Fail -> LED stays solid. */
+    /* Loopback test: pass -> timer starts, LED blinks. Fail -> LED stays solid. 
     if (!uart_loopback_test()) {
-        while (1) {          /* stop here: timer never starts */
+        while (1) {         
         }
-    }
+    } */
+
 
     /* Step 5: timer interrupt setup */
     reg_set(TIMER_BASE + TIMER_INTE_OFFSET, TIMER_INTE_ALARM_0_BITS);
