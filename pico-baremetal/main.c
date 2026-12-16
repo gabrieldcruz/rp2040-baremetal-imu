@@ -9,6 +9,7 @@
 #include "resets.h"
 #include "reg.h"
 #include "uart.h"
+#include <stdbool.h>
 
 #define LED_PIN   15u
 #define LED_MASK  (1u << LED_PIN)
@@ -16,6 +17,7 @@
 #define BLINK_PERIOD_US 500000u   /* 0.5 s */
 
 static uint32_t next_alarm; /* target time */
+static volatile bool tick_flag = false; /* set by ISR, read by main: volatile so main re-reads it */
 
 /* Runs every time ALARM0 fires. Name must match the SDK vector table. */
 void isr_irq0(void){
@@ -28,12 +30,14 @@ void isr_irq0(void){
     /* c. next target = previous target + period (no drift). */
     next_alarm += BLINK_PERIOD_US;
     reg_write(TIMER_BASE + TIMER_ALARM0_OFFSET, next_alarm);
+    /* d. tell main a tick happened */
+    tick_flag = true;
 }
 
 int main(void)
 {
     /* Step 1: release IO_BANK0, PADS_BANK0, and TIMER from reset.
-       (UART0 is released inside uart_init.) */
+       (UART0 is released inside uart0_init.) */
     resets_release(RESETS_RESET_IO_BANK0_BITS | RESETS_RESET_PADS_BANK0_BITS | RESETS_RESET_TIMER_BITS);
 
     /* Step 2: make sure GP15's pad output is allowed (clear output disable). */
@@ -49,15 +53,15 @@ int main(void)
 
     /* UART0: set up and enable (driver in drivers/uart.c).
        Fail -> stop here, LED stays solid. */
-    if (!uart_init()) {
+    if (!uart0_init()) {
         while (1) {
         }
     }
 
-    uart_write("Hello from my own UART driver\r\n");
+    uart0_write("Hello from my own UART driver\r\n");
 
     /* Loopback test: pass -> timer starts, LED blinks. Fail -> LED stays solid.
-    if (!uart_loopback_test()) {
+    if (!uart0_loopback_test()) {
         while (1) {
         }
     } */
@@ -71,5 +75,9 @@ int main(void)
     reg_write(TIMER_BASE + TIMER_ALARM0_OFFSET, next_alarm);
 
     while (1) {
+        if(tick_flag) {
+            tick_flag = false;
+            uart0_write("tick\r\n");
+        }
     }
 }

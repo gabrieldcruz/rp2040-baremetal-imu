@@ -17,7 +17,7 @@
 
 /* Set up UART0 on GP0 (TX) / GP1 (RX), 115200 8N1, FIFO on.
    Returns false if UART0 never came out of reset. */
-bool uart_init(void)
+bool uart0_init(void)
 {
     /* Release UART0 from reset; stop if it times out. */
     if (!resets_release(RESETS_RESET_UART0_BITS)) {
@@ -48,7 +48,7 @@ bool uart_init(void)
 
 /* Send one byte. Waits (with a timeout) while the TX FIFO is full.
    Returns false if it never got room. */
-bool uart_putc(char c)
+bool uart0_putc(char c)
 {
     for (uint32_t i = 0; i < UART_TIMEOUT_LOOPS; i++) {
         if ((reg_read(UART0_BASE + UART_UARTFR_OFFSET) & UART_UARTFR_TXFF_BITS) == 0) {
@@ -60,16 +60,16 @@ bool uart_putc(char c)
 }
 
 /* Send a whole string, one byte at a time, until the '\0' end marker. */
-void uart_write(const char *s)
+void uart0_write(const char *s)
 {
     while (*s != '\0') {
-        uart_putc(*s);
+        uart0_putc(*s);
         s++;
     }
 }
 
 /* Receive one byte. Returns the byte (0-255), or -1 on timeout. */
-int uart_getc(void)
+int uart0_getc(void)
 {
     for (uint32_t i = 0; i < UART_TIMEOUT_LOOPS; i++) {
         if ((reg_read(UART0_BASE + UART_UARTFR_OFFSET) & UART_UARTFR_RXFE_BITS) == 0) {
@@ -80,10 +80,10 @@ int uart_getc(void)
 }
 
 /* Loopback self-test (GP0 jumpered to GP1): send 'A', expect 'A' back. */
-bool uart_loopback_test(void)
+bool uart0_loopback_test(void)
 {
-    while (uart_getc() != -1) {   /* drain old bytes */
+    while (uart0_getc() != -1) {   /* drain old bytes */
     }
-    uart_putc('A');
-    return uart_getc() == 'A';
+    uart0_putc('A');
+    return uart0_getc() == 'A';
 }

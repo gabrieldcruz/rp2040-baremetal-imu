@@ -3,10 +3,10 @@
 
 #include <stdbool.h>
 
-bool uart_init(void);
-bool uart_loopback_test(void);
-int uart_getc(void);
-void uart_write(const char *s);
-bool uart_putc(char c);
+bool uart0_init(void);
+bool uart0_loopback_test(void);
+int uart0_getc(void);
+void uart0_write(const char *s);
+bool uart0_putc(char c);
 
 #endif
