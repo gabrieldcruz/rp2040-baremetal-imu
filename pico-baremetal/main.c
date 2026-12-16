@@ -77,7 +77,7 @@ int main(void)
     while (1) {
         if(tick_flag) {
             tick_flag = false;
-            uart0_write("tick\r\n");
+            uart0_write("ISR test: 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz END\r\n");
         }
     }
 }
