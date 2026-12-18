@@ -9,7 +9,9 @@
 #include "resets.h"
 #include "reg.h"
 #include "uart.h"
+#include "i2c.h"
 #include <stdbool.h>
+#include "hardware/regs/i2c.h"
 
 #define LED_PIN   15u
 #define LED_MASK  (1u << LED_PIN)
@@ -32,6 +34,14 @@ void isr_irq0(void){
     reg_write(TIMER_BASE + TIMER_ALARM0_OFFSET, next_alarm);
     /* d. tell main a tick happened */
     tick_flag = true;
+}
+
+/* Print one byte as "0xNN" over UART. */
+static void print_hex8(uint8_t v)
+{
+    const char hex[] = "0123456789ABCDEF";
+    char s[5] = { '0', 'x', hex[v >> 4], hex[v & 0xF], '\0' };
+    uart0_write(s);
 }
 
 int main(void)
@@ -60,6 +70,23 @@ int main(void)
 
     uart0_write("Hello from my own UART driver\r\n");
 
+    /* M4 test: read MPU-6050 WHO_AM_I (reg 0x75 at addr 0x68). Expect 0x68. */
+    uint8_t who = 0;
+    if (!i2c0_init()) {
+        uart0_write("I2C init FAILED (reset)\r\n");
+    } else {
+        int rc = i2c0_read_reg(0x68, 0x75, &who);
+        if (rc == I2C0_OK) {
+            uart0_write("WHO_AM_I = ");
+            print_hex8(who);
+            uart0_write("\r\n");
+        } else if (rc == I2C0_ERR_ABORT) {
+            uart0_write("I2C ABORT (NACK?) - check address/wires/power\r\n");
+        } else {
+            uart0_write("I2C TIMEOUT - bus stuck?\r\n");
+        }
+    }
+
     /* Loopback test: pass -> timer starts, LED blinks. Fail -> LED stays solid.
     if (!uart0_loopback_test()) {
         while (1) {
@@ -77,7 +104,7 @@ int main(void)
     while (1) {
         if(tick_flag) {
             tick_flag = false;
-            uart0_write("ISR test: 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz END\r\n");
+            uart0_write("tick\r\n");
         }
     }
 }

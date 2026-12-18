@@ -8,7 +8,7 @@
 #define RINGBUF_SIZE 256u
 
 typedef struct {
-    uint8_t buf[RINGBUF_SIZE];             /* the storage */
+    volatile uint8_t buf[RINGBUF_SIZE];             /* the storage */
     volatile uint32_t head;                /* next write index (producer only) */
     volatile uint32_t tail;                /* next read index (consumer only)  */
 } ringbuf_t;
